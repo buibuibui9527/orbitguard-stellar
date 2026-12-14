@@ -9,7 +9,7 @@ on:
 
 jobs:
   soroban-contract:
-    name: Rust Unit Tests & Soroban WASM Build (wasm32v1-none)
+    name: Rust Unit Tests & Soroban WASM Build (Protocol 30)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -21,11 +21,18 @@ jobs:
           cargo --version
           rustup target add wasm32v1-none
 
+      - name: Install Stellar CLI v30.0.1 (prebuilt binary)
+        run: |
+          curl -fsSL https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz -o /tmp/stellar.tar.gz
+          tar -xzf /tmp/stellar.tar.gz -C /tmp
+          sudo mv /tmp/stellar /usr/local/bin/stellar
+          stellar --version
+
       - name: Run Soroban Unit & Red-Team Tests
         run: cargo test --workspace -- --nocapture
 
-      - name: Build Protocol 30 Contract WASM (wasm32v1-none)
-        run: cargo build --manifest-path contracts/orbitguard/Cargo.toml --target wasm32v1-none --release
+      - name: Build Protocol 30 Contract WASM
+        run: stellar contract build
 
       - name: Verify WASM Artifact Size
         run: ls -lh target/wasm32v1-none/release/orbitguard.wasm
