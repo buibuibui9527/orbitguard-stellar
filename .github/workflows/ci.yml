@@ -1,0 +1,37 @@
+name: Build & Test OrbitGuard (Stellar Protocol 30)
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  soroban-contract:
+    name: Rust Unit Tests & Soroban WASM Build (wasm32v1-none)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust Stable + wasm32v1-none
+        uses: dtolnay/rust-action@stable
+        with:
+          toolchain: stable
+          targets: wasm32v1-none
+
+      - name: Run Soroban Unit & Red-Team Tests
+        run: cargo test --workspace -- --nocapture
+
+      - name: Build Protocol 30 Contract WASM (wasm32v1-none)
+        run: cargo build --manifest-path contracts/orbitguard/Cargo.toml --target wasm32v1-none --release
+
+      - name: Verify WASM Artifact Size
+        run: ls -lh target/wasm32v1-none/release/orbitguard.wasm
+
+      - name: Upload Compiled WASM Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: orbitguard-wasm
+          path: target/wasm32v1-none/release/orbitguard.wasm

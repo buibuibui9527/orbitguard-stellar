@@ -1,0 +1,16 @@
+[package]
+name = "orbitguard"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "OrbitGuard: Stellar Protocol 30 On-Chain AI Agent Treasury Firewall, Verifiable SLA Micro-Escrow, and CAP-87 Post-Quantum Kill-Switch"
+
+[lib]
+crate-type = ["cdylib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
