@@ -1,0 +1,51 @@
+{
+  "project": "OrbitGuard",
+  "network": "Stellar Testnet (Protocol 30 \"Bell\")",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "protocolVersion": 30,
+  "deployedAt": "2026-12-14T16:15:31.593Z",
+  "deployLedger": 6248235,
+  "contractId": "CBWZV6EIB4PP6IQ5JONKRDH3CMSHWKKWVPNXVXZQDNHXWZGBKHPKTTTF",
+  "tokenId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "liveDemoUrl": "https://orbitguard-stellar.lushha21.workers.dev",
+  "accounts": {
+    "owner": "GDXLVSMMM7KGLIAEVF7HZ45HDV5UIY5RB5X2F4QQ2M5TYF2OVTQWNUKM",
+    "agent": "GAUZDMSOAQJ54PU67PYVVQYO2QZQ2C6U3QLWX7KDY45CMFU5NA7RJRQU",
+    "merchant": "GCFMYDSAX73R7F6DCSNULO3KMXIH75L46HXDTDDH3JEP4UCE3I2D75Z2",
+    "attacker": "GBYU3R4U6I6IU35NBXNVVMWRVTEPIF5Q4A3EOHDR6PR4RZX5ZGA4U5QP"
+  },
+  "policySummary": {
+    "agentId": 1,
+    "maxPerTxXlm": 100,
+    "dailyLimitXlm": 250,
+    "initialBudgetXlm": 500,
+    "remainingBalanceXlm": 435,
+    "spentInWindowXlm": 65,
+    "allowedMerchants": [
+      "GCFMYDSAX73R7F6DCSNULO3KMXIH75L46HXDTDDH3JEP4UCE3I2D75Z2"
+    ],
+    "pqGuardianAlgorithm": "FIPS 204 ML-DSA-65 (CAP-87)",
+    "pqGuardianKeyBytes": 1952,
+    "pqGuardianKeySha256": "dac48a5564af994660a5275b6c5dee08881f674906e728966cbf7587ab5465cf"
+  },
+  "slaProofExample": {
+    "jobId": 101,
+    "deliverable": "{\"service\":\"orbitguard-risk-oracle\",\"status\":\"ok\",\"sla_ms\":118}",
+    "expectedSha256": "4792977c20d70b59a02d6082497e712899d1dea3fecb9822e10fffd2247a755a",
+    "status": "Settled"
+  },
+  "redTeamHardAbortConfirmed": true,
+  "transactions": {
+    "init_vault": "d60e31be47ef4b47ef9a24555b19beb6bf2b517bf0f712c8c678db4467f37026",
+    "register_agent_1": "9b173b3014dd39a9222cd0817175b9d7b6250972cb537096b542bea0c8bfcf65",
+    "fund_agent_500_xlm": "1bb4b9b02c4ac0ccf57d4371ae79b3d073a292377f7bdf568102005fd7ed1009",
+    "compliant_spend_25_xlm": "4e5d6ac37a32ed4876355997c2e9539046924aa700c4a05ced03ad9dff2419ad",
+    "red_team_threat_blocked": "bd4c156c4aec45f233e33172b37e95b7c518a424f5603fdaf15e0f9c2f6165d6",
+    "sla_escrow_lock_40_xlm": "8c02fd4b2e006369b76b5633c246b272dd9f9ac28dd986b1960bb770ec23ae6e",
+    "sla_escrow_settle_sha256": "506039e1f825d6e5b7aaa79f8e78843c2671dbdeacb3f07d10fea2ce9d79f990"
+  },
+  "onChainSnapshots": {
+    "config": "{\"owner\":\"GDXLVSMMM7KGLIAEVF7HZ45HDV5UIY5RB5X2F4QQ2M5TYF2OVTQWNUKM\",\"token\":\"CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC\",\"total_agents\":1,\"total_blocked_attempts\":1,\"total_escrows\":1}",
+    "agent1": "{\"agent_id\":1,\"agent_signer\":\"GAUZDMSOAQJ54PU67PYVVQYO2QZQ2C6U3QLWX7KDY45CMFU5NA7RJRQU\",\"allowed_merchants\":[\"GCFMYDSAX73R7F6DCSNULO3KMXIH75L46HXDTDDH3JEP4UCE3I2D75Z2\"],\"balance\":\"4350000000\",\"daily_limit\":\"2500000000\",\"frozen\":false,\"max_per_tx\":\"1000000000\",\"spent_in_window\":\"650000000\",\"window_start\":1797264868}"
+  }
+}

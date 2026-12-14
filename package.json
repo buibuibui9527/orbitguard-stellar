@@ -1,0 +1,14 @@
+{
+  "name": "orbitguard-stellar",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "OrbitGuard — Stellar Protocol 30 On-Chain AI Agent Treasury Firewall, Verifiable SLA Micro-Escrow & CAP-87 Post-Quantum Kill-Switch",
+  "scripts": {
+    "demo": "node scripts/demo.mjs",
+    "verify:testnet": "node scripts/demo.mjs"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  }
+}
