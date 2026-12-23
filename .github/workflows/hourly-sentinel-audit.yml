@@ -1,0 +1,37 @@
+name: OrbitGuard Hourly Stellar Testnet Sentinel Audit
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sentinel-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Execute live Stellar Protocol 30 Testnet audit & chained SHA-256 receipt
+        run: node scripts/hourly_sentinel_audit.mjs
+
+      - name: Commit chained audit receipt to track record
+        run: |
+          git config user.name "orbitguard-sentinel-bot"
+          git config user.email "buibuibui95@gmail.com"
+          git add deployments/audit_ledger.jsonl
+          if ! git diff --cached --quiet; then
+            RUN_COUNT=$(wc -l < deployments/audit_ledger.jsonl | tr -d ' ')
+            git commit -m "chore(audit): append hourly Stellar P30 Testnet receipt #${RUN_COUNT}"
+            git push origin HEAD:main
+          fi
