@@ -654,7 +654,8 @@ function renderHtml() {
     --ok:#22c55e; --bad:#ef4444; --warn:#f59e0b;
   }
   * { box-sizing:border-box; }
-  html, body { margin:0; padding:0; max-width:100%; overflow-x:hidden; }
+  html, body { margin:0; padding:0; width:100%; max-width:100vw; overflow-x:hidden; }
+  code { overflow-wrap:anywhere; word-break:break-word; }
   body {
     font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
     background:radial-gradient(circle at 20% 0%,#122347 0%,var(--bg) 52%);
@@ -665,10 +666,10 @@ function renderHtml() {
     display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start;
     gap:14px; border-bottom:1px solid var(--border); padding-bottom:18px; margin-bottom:20px;
   }
-  .head-main { flex:1 1 320px; min-width:0; }
+  .head-main { flex:1 1 280px; min-width:0; max-width:100%; }
   .head-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; max-width:100%; }
-  h1 { margin:8px 0 0; font-size:clamp(1.4rem,3.6vw,1.95rem); letter-spacing:-0.025em; line-height:1.2; }
-  .sub { color:var(--muted); margin:8px 0 0; font-size:0.92rem; max-width:760px; }
+  h1 { margin:8px 0 0; font-size:clamp(1.32rem,3.6vw,1.95rem); letter-spacing:-0.025em; line-height:1.2; overflow-wrap:break-word; }
+  .sub { color:var(--muted); margin:8px 0 0; font-size:0.92rem; max-width:760px; overflow-wrap:break-word; }
   .pill {
     display:inline-flex; align-items:center; flex-wrap:wrap; gap:6px;
     padding:5px 11px; border-radius:999px; font-size:0.76rem; font-weight:600;
@@ -723,11 +724,11 @@ function renderHtml() {
   .verdict-title { font-weight:700; font-size:0.94rem; margin-bottom:4px; }
   pre {
     background:#050811; border:1px solid var(--border); border-radius:10px; padding:12px;
-    overflow-x:auto; font-size:0.78rem; color:#cbd5e1; max-height:280px; margin:0;
+    overflow-x:auto; font-size:0.78rem; color:#cbd5e1; max-height:280px; max-width:100%; margin:0;
     font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
   }
-  .table-wrap { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
-  table { width:100%; border-collapse:collapse; font-size:0.82rem; min-width:520px; }
+  .table-wrap { width:100%; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  table { width:100%; border-collapse:collapse; font-size:0.82rem; }
   th, td { text-align:left; padding:8px 9px; border-bottom:1px solid var(--border); vertical-align:middle; }
   th { color:var(--muted); font-size:0.72rem; text-transform:uppercase; letter-spacing:.04em; }
   .sub-code { font-size:0.72rem; color:var(--muted); font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
@@ -742,8 +743,8 @@ function renderHtml() {
   .mode-bar button { border:0; border-radius:0; padding:6px 12px; font-size:0.76rem; background:transparent; color:var(--muted); }
   .mode-bar button:hover { transform:none; }
   .mode-bar button.active { background:var(--accent); color:#04101f; }
-  .row-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; }
-  .hash-pair { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:0.74rem; color:#93c5fd; }
+  .row-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; max-width:100%; }
+  .hash-pair { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:0.74rem; color:#93c5fd; overflow-wrap:anywhere; word-break:break-all; }
   body.plain-mode .tech-only { display:none !important; }
   body:not(.plain-mode) .plain-only { display:none !important; }
   @media (max-width:960px){
@@ -753,12 +754,17 @@ function renderHtml() {
     .two { grid-template-columns:1fr; }
   }
   @media (max-width:560px){
-    .wrap { padding:16px 12px 48px; }
+    .wrap { padding:14px 12px 48px; }
+    .head-main { flex:1 1 100%; }
+    .pill { font-size:0.72rem; padding:4px 9px; }
     .grid { grid-template-columns:1fr; }
     .sim-grid { grid-template-columns:1fr; }
     .custom-bar { grid-template-columns:1fr; }
-    .card { padding:14px; }
-    .v { font-size:1.15rem; }
+    .card { padding:13px; max-width:100%; overflow:hidden; }
+    .v { font-size:1.12rem; }
+    .v.mono { font-size:0.74rem; }
+    pre { font-size:0.72rem; white-space:pre-wrap; word-break:break-word; }
+    table { min-width:460px; font-size:0.76rem; }
   }
 </style>
 </head>

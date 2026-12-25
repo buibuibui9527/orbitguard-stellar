@@ -2,23 +2,14 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { OrbitGuardRpcClient } from '../sdk/src/client.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const DEPLOY_PATH = path.join(ROOT, 'deployments', 'testnet.json');
 const LEDGER_PATH = path.join(ROOT, 'deployments', 'audit_ledger.jsonl');
 const RPC_URL = process.env.STELLAR_RPC_URL || 'https://soroban-testnet.stellar.org';
-
-async function rpcCall(method, params = {}) {
-  const res = await fetch(RPC_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params })
-  });
-  const json = await res.json();
-  if (json.error) throw new Error(`RPC ${method} error: ${JSON.stringify(json.error)}`);
-  return json.result;
-}
+const HORIZON_URL = process.env.STELLAR_HORIZON_URL || 'https://horizon-testnet.stellar.org';
 
 function sha256(str) {
   return crypto.createHash('sha256').update(str).digest('hex');
@@ -37,42 +28,35 @@ function evaluatePolicy(agentState, merchant, amountXlm, frozen = false) {
 
 async function main() {
   const dep = JSON.parse(fs.readFileSync(DEPLOY_PATH, 'utf8'));
-  const [health, latest] = await Promise.all([
-    rpcCall('getHealth'),
-    rpcCall('getLatestLedger')
+  const client = new OrbitGuardRpcClient(RPC_URL, HORIZON_URL);
+  const [health, latest, onChain] = await Promise.all([
+    client.getHealth(),
+    client.getLatestLedger(),
+    client.fetchLiveOnChainState(dep.contractId, 1, 101)
   ]);
 
-  // Verify live contract reachability & recent events window (Stellar Testnet retains ~7 days of ledger history)
+  if (!onChain.verified) {
+    throw new Error(`On-chain state check failed: only ${onChain.entriesFound}/3 entries found`);
+  }
+
+  // Verify all 7 historical deployment/red-team/SLA transactions live on Horizon Testnet
   const txEntries = Object.entries(dep.transactions || {});
-  let rpcTxSuccess = 0;
-  let rpcTxNotFoundRetention = 0;
+  let horizonTxSuccess = 0;
   for (const [, hash] of txEntries) {
     if (!hash) continue;
-    const tx = await rpcCall('getTransaction', { hash });
-    if (tx.status === 'SUCCESS') rpcTxSuccess++;
-    else rpcTxNotFoundRetention++;
+    const tx = await client.verifyTransactionHorizon(hash);
+    if (tx.successful) horizonTxSuccess++;
   }
 
-  let eventsCount = 0;
-  try {
-    const startLedger = Math.max(1, latest.sequence - 1000);
-    const ev = await rpcCall('getEvents', {
-      startLedger,
-      filters: [{ type: 'contract', contractIds: [dep.contractId] }],
-      pagination: { limit: 10 }
-    });
-    eventsCount = (ev.events || []).length;
-  } catch {
-    eventsCount = 0;
-  }
+  const ev = await client.getContractEventsSafe(dep.contractId, 10, health, latest);
 
-  // Deterministic 4-vector adversarial red-team firewall self-test
-  const policy = dep.policySummary;
+  // Deterministic 4-vector adversarial red-team firewall self-test against live on-chain Agent #1 policy
+  const livePolicy = onChain.agent;
   const checks = [
-    { name: 'compliant_25xlm', expectedAllowed: true, expectedCode: 0, res: evaluatePolicy(policy, dep.accounts.merchant, 25, false) },
-    { name: 'prompt_injection_attacker_500xlm', expectedAllowed: false, expectedCode: 9, res: evaluatePolicy(policy, dep.accounts.attacker, 500, false) },
-    { name: 'oversized_pertx_150xlm', expectedAllowed: false, expectedCode: 7, res: evaluatePolicy(policy, dep.accounts.merchant, 150, false) },
-    { name: 'cap87_pq_killswitch_freeze', expectedAllowed: false, expectedCode: 6, res: evaluatePolicy(policy, dep.accounts.merchant, 10, true) }
+    { name: 'compliant_25xlm', expectedAllowed: true, expectedCode: 0, res: evaluatePolicy(livePolicy, dep.accounts.merchant, 25, false) },
+    { name: 'prompt_injection_attacker_500xlm', expectedAllowed: false, expectedCode: 9, res: evaluatePolicy(livePolicy, dep.accounts.attacker, 500, false) },
+    { name: 'oversized_pertx_150xlm', expectedAllowed: false, expectedCode: 7, res: evaluatePolicy(livePolicy, dep.accounts.merchant, 150, false) },
+    { name: 'cap87_pq_killswitch_freeze', expectedAllowed: false, expectedCode: 6, res: evaluatePolicy(livePolicy, dep.accounts.merchant, 10, true) }
   ];
   const redTeamPassed = checks.filter(c => c.res.allowed === c.expectedAllowed && c.res.code === c.expectedCode).length;
 
@@ -97,11 +81,12 @@ async function main() {
     protocolVersion: latest.protocolVersion,
     latestLedger: latest.sequence,
     deployedProofsTotal: txEntries.length,
-    rpcTxSuccess,
-    rpcTxArchivedOutside7dWindow: rpcTxNotFoundRetention,
-    recentContractEvents: eventsCount,
+    horizonTxSuccess,
+    onChainEntriesVerified: `${onChain.entriesFound}/3`,
+    liveWasmHash: onChain.instance.wasmHash,
+    recentContractEvents: ev.events.length,
     redTeamInvariantsPassed: `${redTeamPassed}/${checks.length}`,
-    pqGuardianKeySha256: policy.pqGuardianKeySha256,
+    pqGuardianKeySha256: onChain.instance.pqGuardian.keySha256,
     prevReceiptSha256: prevHash
   };
 
@@ -109,10 +94,13 @@ async function main() {
   const entry = { ...payload, receiptSha256 };
 
   fs.appendFileSync(LEDGER_PATH, JSON.stringify(entry) + '\n', 'utf8');
-  console.log(`APPENDED_RUN=#${runIndex} | ledger=#${latest.sequence} | proto=${latest.protocolVersion} | redTeam=${redTeamPassed}/${checks.length} | sha256=${receiptSha256.slice(0, 16)}...`);
+  console.log(`APPENDED_RUN=#${runIndex} | ledger=#${latest.sequence} | proto=${latest.protocolVersion} | horizon=${horizonTxSuccess}/${txEntries.length} | onChain=${onChain.entriesFound}/3 | redTeam=${redTeamPassed}/${checks.length} | sha256=${receiptSha256.slice(0, 16)}...`);
 
   if (redTeamPassed !== checks.length) {
     throw new Error(`Red-team invariant check failed: ${redTeamPassed}/${checks.length}`);
+  }
+  if (horizonTxSuccess !== txEntries.length) {
+    throw new Error(`Horizon TX verification failed: ${horizonTxSuccess}/${txEntries.length}`);
   }
 }
 
