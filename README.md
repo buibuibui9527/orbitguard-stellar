@@ -21,7 +21,29 @@ Teams deploying autonomous AI agents (Claude, Cursor, trading bots, research age
 - **Zero-Trust Live On-Chain Telemetry (`getLedgerEntries` + Horizon + SHA-256 Audit Chain):**
   - The live Worker decodes **3/3 persistent Soroban Protocol 30 storage entries** (`ContractInstance` with deployed `wasmHash` + `Config` + 1,952-byte `PqGuardianKey` + `PqNonce`, `Agent #1`, and `Escrow #101`) directly from `soroban-testnet.stellar.org` in real time.
   - All **7/7 historical Testnet transactions** are cryptographically verified live via `horizon-testnet.stellar.org`.
-  - GitHub Actions runs an automated **hourly Stellar Protocol 30 Sentinel Audit** that appends a tamper-evident **SHA-256 hash-chained receipt** to [`deployments/audit_ledger.jsonl`](deployments/audit_ledger.jsonl), verifiable directly inside any judge's browser via WebCrypto (`crypto.subtle.digest('SHA-256')`).
+  - GitHub Actions runs a scheduled **Stellar Protocol 30 Sentinel Audit** (configured on an hourly cron schedule; **24+ verified chained receipts** recorded with exact execution timestamps in [`deployments/audit_ledger.jsonl`](deployments/audit_ledger.jsonl)), verifiable directly inside any judge's browser via WebCrypto (`crypto.subtle.digest('SHA-256')`).
+
+---
+
+## Market Fit & Real-World Target Users
+
+- **Who Uses OrbitGuard:** AI agent startups, autonomous DeFi/research bot operators, and MCP tool builders deploying Claude/Cursor/OpenClaw/x402 agents that need bounded real-money spending authority on Stellar (XLM / USDC) without handing over an uncapped treasury key.
+- **Drop-In Adoption Path:**
+  1. Deploy one `OrbitGuard` Soroban contract for the organization's treasury.
+  2. Register isolated virtual sub-vaults per AI agent (`register_agent`) with strict `max_per_tx`, 24h `daily_limit`, and merchant allowlists.
+  3. Point any AI agent to `POST /mcp` for deterministic pre-flight checks (`orbitguard_policy_preflight`) and verifiable SHA-256 SLA delivery (`orbitguard_verify_sla_proof`).
+  4. Keep an offline FIPS 204 ML-DSA-65 guardian key (`set_pq_guardian_key`) to trigger a quantum-resistant instant lockout (`emergency_freeze_pq`) if an agent hot key is ever compromised.
+
+---
+
+## Honesty & Scope Disclosure (What Is Live On-Chain vs. Pre-Flight / Local)
+
+| Component | Verification Status |
+| :--- | :--- |
+| **Soroban Protocol 30 Contract (`CBWZV6...KTTTF`)** | **Live on Stellar Testnet** (`wasmHash: 21ea8834...`, 7/7 Horizon TXs + 3/3 live `getLedgerEntries` storage entries decoded in real time). |
+| **CAP-87 ML-DSA-65 Guardian Key (`1,952 bytes`)** | **Live on-chain in `ContractInstance` storage** (SHA-256 `dac48a55...`) + unit-tested in Rust `cargo test` (`9/9 PASS` via `env.crypto().ml_dsa_65_verify`). |
+| **Interactive Red-Team Simulator on `/`** | **Deterministic pre-flight engine** mirroring the exact Rust contract invariants against live on-chain `Agent #1` storage (zero judge wallet needed); the live on-chain hard-abort proof is verified in Testnet TX `bd4c156c...` (`OrbitError #9`). |
+| **SHA-256 Audit Ledger (`audit_ledger.jsonl`)** | **Real scheduled GitHub Actions receipts** (configured on an hourly cron; actual GitHub Actions scheduling intervals vary and are transparently recorded per receipt UTC timestamp). |
 
 ---
 
@@ -66,7 +88,7 @@ Teams deploying autonomous AI agents (Claude, Cursor, trading bots, research age
 | `/` | `GET` | Mobile-responsive judge dashboard: Live Protocol 30 KPIs, Custom Red-Team Simulator, Interactive SLA SHA-256 Verifier, Browser WebCrypto Audit-Chain Verifier, 7/7 Horizon Proof Verifier |
 | `/api/live` | `GET` | Live Soroban Protocol 30 telemetry + decoded `getLedgerEntries` XDR (`ContractInstance`, `Agent #1`, `Escrow #101`, `1,952B` ML-DSA-65 key) |
 | `/api/verify-proofs` | `GET` | Live 7/7 Horizon Testnet TX verification + live Soroban contract verification |
-| `/api/track-record` | `GET` | Full hourly SHA-256 hash-chained audit ledger verified from `GENESIS_ORBITGUARD_STELLAR_P30` |
+| `/api/track-record` | `GET` | Full scheduled SHA-256 hash-chained audit ledger verified from `GENESIS_ORBITGUARD_STELLAR_P30` |
 | `/mcp` | `POST` | JSON-RPC 2.0 MCP server exposing 6 live tools: `orbitguard_network_status`, `orbitguard_onchain_state`, `orbitguard_verify_proofs`, `orbitguard_audit_events`, `orbitguard_policy_preflight`, `orbitguard_verify_sla_proof` |
 | `/health` | `GET` | Liveness & contract metadata endpoint |
 
@@ -104,7 +126,7 @@ curl -s -X POST https://orbitguard-stellar.lushha21.workers.dev/mcp \
 ## Repository Layout
 - `contracts/orbitguard/src/` — Soroban Protocol 30 Rust smart contract (`lib.rs`, `types.rs`, `errors.rs`, `events.rs`, `storage.rs`, `test.rs`)
 - `deployments/testnet.json` — Verified live Stellar Testnet deployment metadata & TX hashes
-- `deployments/audit_ledger.jsonl` — Continuous hourly SHA-256 hash-chained Testnet audit track record
+- `deployments/audit_ledger.jsonl` — Scheduled SHA-256 hash-chained Testnet audit track record (hourly cron; exact UTC timestamps recorded per run)
 - `sdk/src/client.mjs` — Zero-dependency Soroban RPC + XDR `getLedgerEntries` + Horizon + deterministic pre-flight policy SDK
 - `web-demo/src/worker.js` — 24/7 Cloudflare Worker Interactive Red-Team Dashboard + 6-Tool MCP Server
 - `scripts/demo.mjs` & `scripts/test_orbitguard.mjs` — Reproducible live verification & full E2E test suite

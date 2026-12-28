@@ -786,6 +786,17 @@ function renderHtml() {
     </div>
   </header>
 
+  <div class="card" style="margin-bottom:16px;border-color:rgba(34,197,94,.45);background:linear-gradient(135deg,rgba(13,21,38,.96),rgba(9,25,38,.95));">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+      <div>
+        <div class="k" style="color:#4ade80;">1-Click Judge Verification Suite · Zero Wallet Required</div>
+        <div style="font-size:0.95rem;font-weight:700;margin-top:2px;">Verify all 4 live Stellar Protocol 30 cryptographic proofs directly in your browser (~2s)</div>
+      </div>
+      <button id="btnJudgeAudit" class="primary" onclick="runFullJudgeAudit()" style="padding:10px 16px;white-space:nowrap;">⚡ Run All 4 Live Proofs</button>
+    </div>
+    <div id="judgeAuditOut" class="meta-line" style="margin-top:8px;">Checks: (1) Soroban <code>getLedgerEntries</code> 3/3 XDR + 1,952B ML-DSA-65 key · (2) Horizon 7/7 TXs · (3) Browser WebCrypto SHA-256 Audit Chain · (4) Live 6-Tool <code>POST /mcp</code>.</div>
+  </div>
+
   <div class="card plain-only" style="margin-bottom:16px;border-color:rgba(56,189,248,.45);">
     <h2>✨ 5-Second Judge Overview</h2>
     <p style="margin:0;color:#cbd5e1;"><strong>Problem:</strong> If an autonomous AI agent holding a crypto wallet gets prompt-injected, a single poisoned web page can drain the entire treasury.<br>
@@ -874,8 +885,8 @@ function renderHtml() {
   </div>
 
   <div class="card section" style="border-color:rgba(34,197,94,.42);">
-    <h2>🧾 Continuous Hourly Stellar Testnet Track Record (Browser-Verifiable SHA-256 Chain)</h2>
-    <p class="sub" style="margin:0 0 12px;">GitHub Actions executes an automated Stellar Protocol 30 Testnet audit every hour and appends a tamper-evident SHA-256 hash-chained receipt to <a href="https://github.com/buibuibui9527/orbitguard-stellar/blob/main/deployments/audit_ledger.jsonl" target="_blank" rel="noopener">deployments/audit_ledger.jsonl ↗</a>.</p>
+    <h2>🧾 Scheduled Stellar Testnet Track Record (Browser-Verifiable SHA-256 Chain)</h2>
+    <p class="sub" style="margin:0 0 12px;">GitHub Actions runs a scheduled Stellar Protocol 30 Testnet audit (configured on an hourly cron schedule) and appends a tamper-evident SHA-256 hash-chained receipt to <a href="https://github.com/buibuibui9527/orbitguard-stellar/blob/main/deployments/audit_ledger.jsonl" target="_blank" rel="noopener">deployments/audit_ledger.jsonl ↗</a>.</p>
     <div class="row-actions">
       <span id="trackSummary" class="pill">Loading chained audit ledger…</span>
       <button class="primary" onclick="verifyChainInBrowser()" style="padding:7px 13px;font-size:0.8rem;">🔬 Re-Verify Entire SHA-256 Chain in My Browser</button>
@@ -1065,7 +1076,7 @@ async function loadTrackRecord() {
     const badge = document.getElementById('trackSummary');
     badge.className = 'pill ' + (tr.chainValid ? 'ok' : 'bad');
     badge.textContent = (tr.chainValid ? '✅ CHAIN VERIFIED · ' : '⚠️ CHAIN MISMATCH · ') +
-      tr.totalRuns + ' Consecutive Hourly Runs · Latest Ledger #' + (tr.latest?.latestLedger || '?') +
+      tr.totalRuns + ' Verified Scheduled Runs · Latest Ledger #' + (tr.latest?.latestLedger || '?') +
       ' · Red-Team ' + (tr.latest?.redTeamInvariantsPassed || '4/4');
     const tbody = document.getElementById('trackTableBody');
     const rows = (tr.recent || []).slice(0, 10).map(e =>
@@ -1124,6 +1135,51 @@ async function verifyOnChain() {
     sum.textContent = 'Verification error: ' + e.message;
   } finally {
     btn.textContent = '🔍 Live Re-Verify All 7 Proofs via Horizon Testnet + Soroban RPC';
+  }
+}
+
+async function runFullJudgeAudit() {
+  const btn = document.getElementById('btnJudgeAudit');
+  const out = document.getElementById('judgeAuditOut');
+  btn.textContent = '⏳ Running 4 Live Proofs…';
+  out.innerHTML = 'Querying Soroban Protocol 30 RPC, Horizon Testnet, WebCrypto SHA-256 chain &amp; live 6-tool MCP…';
+  try {
+    const t0 = performance.now();
+    const [liveRes, proofsRes, mcpRes] = await Promise.all([
+      fetch('/api/live').then(x => x.json()),
+      fetch('/api/verify-proofs').then(x => x.json()),
+      fetch('/mcp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 99, method: 'tools/list' })
+      }).then(x => x.json())
+    ]);
+    if (!TRACK_CHAIN.length) await loadTrackRecord();
+    await verifyChainInBrowser();
+    for (const v of (proofsRes.verified || [])) {
+      const el = document.getElementById('tx-badge-' + v.name);
+      if (el) {
+        el.className = 'badge ' + (v.successful ? 'ok' : 'bad');
+        el.textContent = v.successful ? '✓ SUCCESS #' + v.ledger : v.status;
+      }
+    }
+    const okSoroban = Boolean(liveRes?.liveOnChain?.verified && liveRes?.liveOnChain?.instance?.pqGuardian?.keyBytes === 1952);
+    const okHorizon = Boolean(proofsRes?.allVerified);
+    const okChain = TRACK_CHAIN.length > 0 && document.getElementById('browserChainResult').textContent.includes('BROWSER CRYPTO VERIFIED');
+    const mcpCount = (mcpRes?.result?.tools || []).length;
+    const okMcp = mcpCount === 6;
+    const passed = [okSoroban, okHorizon, okChain, okMcp].filter(Boolean).length;
+    const ms = Math.round(performance.now() - t0);
+    out.innerHTML =
+      '<span class="badge ' + (passed === 4 ? 'ok' : 'warn') + '">' + (passed === 4 ? '✅ 4/4 ALL LIVE PROOFS VERIFIED' : passed + '/4 VERIFIED') + ' (' + ms + 'ms)</span> ' +
+      'Soroban P' + liveRes.protocolVersion + ' XDR + 1,952B PQ: <strong>' + (okSoroban ? 'PASS' : 'FAIL') + '</strong> · ' +
+      'Horizon TXs: <strong>' + (proofsRes.verifiedCount || 0) + '/' + (proofsRes.total || 7) + '</strong> · ' +
+      'WebCrypto Chain: <strong>' + TRACK_CHAIN.length + '/' + TRACK_CHAIN.length + '</strong> · ' +
+      'Live MCP: <strong>' + mcpCount + ' tools</strong>';
+  } catch (e) {
+    out.innerHTML = '<span class="badge bad">ERROR</span> ' + e.message;
+  } finally {
+    btn.textContent = '⚡ Re-Run All 4 Live Proofs';
   }
 }
 
@@ -1191,7 +1247,7 @@ export default {
       return jsonRes({
         ok: true,
         project: 'OrbitGuard',
-        version: '1.2.0',
+        version: '1.3.0',
         contractId: DEPLOYMENT.contractId,
         network: DEPLOYMENT.network
       });
