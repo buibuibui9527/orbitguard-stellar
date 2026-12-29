@@ -21,7 +21,7 @@ Teams deploying autonomous AI agents (Claude, Cursor, trading bots, research age
 - **Zero-Trust Live On-Chain Telemetry (`getLedgerEntries` + Horizon + SHA-256 Audit Chain):**
   - The live Worker decodes **3/3 persistent Soroban Protocol 30 storage entries** (`ContractInstance` with deployed `wasmHash` + `Config` + 1,952-byte `PqGuardianKey` + `PqNonce`, `Agent #1`, and `Escrow #101`) directly from `soroban-testnet.stellar.org` in real time.
   - All **7/7 historical Testnet transactions** are cryptographically verified live via `horizon-testnet.stellar.org`.
-  - GitHub Actions runs a scheduled **Stellar Protocol 30 Sentinel Audit** (configured on an hourly cron schedule; **24+ verified chained receipts** recorded with exact execution timestamps in [`deployments/audit_ledger.jsonl`](deployments/audit_ledger.jsonl)), verifiable directly inside any judge's browser via WebCrypto (`crypto.subtle.digest('SHA-256')`).
+  - GitHub Actions runs a scheduled **Stellar Protocol 30 Sentinel Audit** (configured on an hourly cron schedule; **27 verified chained receipts as of 2026-12-29**, with max observed GitHub Actions free-tier cron interval of **11.77 hours**, exact UTC timestamps recorded in [`deployments/audit_ledger.jsonl`](deployments/audit_ledger.jsonl)), verifiable directly inside any judge's browser via WebCrypto (`crypto.subtle.digest('SHA-256')`).
 
 ---
 
