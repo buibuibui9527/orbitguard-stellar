@@ -2,11 +2,28 @@
 
 This repository is engineered for deterministic evaluation by both human judges and autonomous AI agents.
 
-## 1-Line Live Testnet Verification (Zero Setup)
+## Live Demo & On-Chain Proofs (Zero Setup)
+- **Live Interactive Web Demo & API**: https://orbitguard-stellar.lushha21.workers.dev/
+- **Live MCP JSON-RPC 2.0 Endpoint**: https://orbitguard-stellar.lushha21.workers.dev/mcp
+- **Deployed Stellar Testnet Contract & Proofs**: `deployments/testnet.json` (verified 7/7 on Horizon + 3/3 on Soroban)
+- **Continuous Scheduled Audit Ledger**: `deployments/audit_ledger.jsonl`
+
+## Setup, Environment Variables & Start Commands
+### Prerequisites
+- Node.js 20+ (no wallet or API keys required for read-only verification and unit tests)
+- Optional (only if compiling Soroban WASM from scratch): Rust 1.84+ with `wasm32v1-none`
+
+### Install & Run Verification / Test Suite
 ```bash
-node scripts/demo.mjs
+npm install
+npm test              # Full E2E suite (local invariants + chain + live Testnet + live Worker)
+npm run demo          # 1-line live Stellar Testnet verification (zero wallet, zero secrets)
 ```
-This connects directly to Stellar Testnet Soroban RPC (`https://soroban-testnet.stellar.org`), confirms Protocol 30 health, cryptographically verifies every live on-chain transaction hash in `deployments/testnet.json`, and fetches live `#[contractevent]` audit logs via `getEvents`.
+
+### Environment Variables (Optional — No Secrets Required to Verify)
+- `SOROBAN_RPC_URL` — defaults to `https://soroban-testnet.stellar.org`
+- `HORIZON_URL` — defaults to `https://horizon-testnet.stellar.org`
+- `CLOUDFLARE_API_TOKEN` & `CLOUDFLARE_ACCOUNT_ID` — only required if re-deploying the Cloudflare Worker via `npm run deploy:worker` (never commit secrets).
 
 ## Build & Test the Soroban Protocol 30 Contract (Rust)
 Requires Rust 1.84+ with the `wasm32v1-none` target:
